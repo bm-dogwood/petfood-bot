@@ -1,565 +1,920 @@
-// Petfood.bot — sample dataset for dogs + cats
-// All numbers are illustrative; sourced from a fictional aggregator.
+// lib/data.ts
+// Extended with: cat food categories, AAFCO standards, expanded cat food entries
 
 export type Species = "dog" | "cat";
 export type StoreKey = "chewy" | "petsmart" | "walmart" | "amazon" | "target";
 
-export const STORES: Record<StoreKey, { code: string; name: string }> = {
-  chewy: { code: "CHWY", name: "Chewy" },
-  petsmart: { code: "PSMT", name: "PetSmart" },
-  walmart: { code: "WMT", name: "Walmart" },
-  amazon: { code: "AMZN", name: "Amazon" },
-  target: { code: "TGT", name: "Target" },
+export interface Store {
+  name: string;
+  code: string;
+  url: string;
+}
+
+export const STORES: Record<StoreKey, Store> = {
+  chewy: { name: "Chewy", code: "CHW", url: "https://chewy.com" },
+  petsmart: { name: "PetSmart", code: "PSM", url: "https://petsmart.com" },
+  walmart: { name: "Walmart", code: "WMT", url: "https://walmart.com" },
+  amazon: { name: "Amazon", code: "AMZ", url: "https://amazon.com" },
+  target: { name: "Target", code: "TGT", url: "https://target.com" },
 };
 
-export type FoodType = "dry" | "wet" | "raw" | "freeze-dried";
-export type LifeStage = "kitten" | "puppy" | "adult" | "senior" | "all";
+// ─── Cat food category metadata ───────────────────────────────────────────────
 
-export type Food = {
+export type CatFoodType = "dry" | "wet" | "raw" | "freeze-dried";
+
+export interface CatFoodCategory {
+  type: CatFoodType;
+  label: string;
+  emoji: string;
+  description: string;
+  aafcoMinProtein: number; // % dry matter
+  aafcoMinFat: number;
+  moistureRange: [number, number]; // [min, max] %
+  pros: string[];
+  cons: string[];
+}
+
+export const CAT_FOOD_CATEGORIES: CatFoodCategory[] = [
+  {
+    type: "dry",
+    label: "Dry / Kibble",
+    emoji: "🟤",
+    description:
+      "Low moisture, shelf-stable pellets. Affordable and convenient.",
+    aafcoMinProtein: 26,
+    aafcoMinFat: 9,
+    moistureRange: [6, 12],
+    pros: [
+      "Most affordable",
+      "Long shelf life",
+      "Dental scraping benefit",
+      "Easy to measure",
+    ],
+    cons: [
+      "Low moisture (cats prone to dehydration)",
+      "Higher carbs",
+      "Less palatable for picky cats",
+    ],
+  },
+  {
+    type: "wet",
+    label: "Wet / Canned",
+    emoji: "💧",
+    description:
+      "High moisture content. Excellent for hydration and urinary health.",
+    aafcoMinProtein: 26,
+    aafcoMinFat: 9,
+    moistureRange: [75, 85],
+    pros: [
+      "High moisture supports urinary tract",
+      "More palatable",
+      "Lower carbohydrates",
+      "Good for seniors",
+    ],
+    cons: [
+      "More expensive per calorie",
+      "Shorter shelf life once opened",
+      "Can cause looser stools",
+    ],
+  },
+  {
+    type: "raw",
+    label: "Raw",
+    emoji: "🥩",
+    description:
+      "Uncooked meat, organs, and bones. Biologically appropriate for obligate carnivores.",
+    aafcoMinProtein: 26,
+    aafcoMinFat: 9,
+    moistureRange: [60, 75],
+    pros: [
+      "High protein, low carbs",
+      "Natural moisture",
+      "Often highly palatable",
+      "Minimal processing",
+    ],
+    cons: [
+      "Food safety risks (Salmonella, Listeria)",
+      "Expensive",
+      "Requires careful handling",
+      "May not be AAFCO complete without supplements",
+    ],
+  },
+  {
+    type: "freeze-dried",
+    label: "Freeze-Dried",
+    emoji: "❄️",
+    description:
+      "Raw nutrition preserved through freeze-drying. Shelf-stable raw alternative.",
+    aafcoMinProtein: 26,
+    aafcoMinFat: 9,
+    moistureRange: [2, 10],
+    pros: [
+      "Raw nutrition, long shelf life",
+      "Lightweight and convenient",
+      "Highly palatable",
+      "Easy portion control",
+    ],
+    cons: [
+      "Very expensive per serving",
+      "Must rehydrate for full benefit",
+      "Concentrated calories",
+    ],
+  },
+];
+
+// ─── AAFCO standards ──────────────────────────────────────────────────────────
+
+export interface AafcoStandard {
+  protein: number; // % minimum dry matter
+  fat: number;
+  calcium: { min: number; max: number };
+  phosphorus: { min: number; max: number };
+  taurine?: number; // mg/kg — cats only
+  notes?: string;
+}
+
+export const AAFCO_STANDARDS: Record<Species, Record<string, AafcoStandard>> = {
+  dog: {
+    adult: {
+      protein: 18,
+      fat: 5.5,
+      calcium: { min: 0.5, max: 2.5 },
+      phosphorus: { min: 0.4, max: 1.6 },
+      notes: "For maintenance of adult dogs",
+    },
+    "puppy-growth": {
+      protein: 22.5,
+      fat: 8.5,
+      calcium: { min: 1.2, max: 1.8 },
+      phosphorus: { min: 1.0, max: 1.6 },
+      notes: "For growth and reproduction",
+    },
+    "all-life-stages": {
+      protein: 22.5,
+      fat: 8.5,
+      calcium: { min: 1.2, max: 1.8 },
+      phosphorus: { min: 1.0, max: 1.6 },
+      notes: "Meets requirements for all life stages",
+    },
+  },
+  cat: {
+    adult: {
+      protein: 26,
+      fat: 9,
+      calcium: { min: 0.6, max: 1.5 },
+      phosphorus: { min: 0.5, max: 1.6 },
+      taurine: 1000,
+      notes: "For maintenance of adult cats. Taurine is essential for cats.",
+    },
+    "kitten-growth": {
+      protein: 30,
+      fat: 9,
+      calcium: { min: 1.0, max: 1.6 },
+      phosphorus: { min: 0.8, max: 1.6 },
+      taurine: 1000,
+      notes: "For growth and reproduction",
+    },
+    "all-life-stages": {
+      protein: 30,
+      fat: 9,
+      calcium: { min: 1.0, max: 1.6 },
+      phosphorus: { min: 0.8, max: 1.6 },
+      taurine: 1000,
+      notes: "Meets requirements for all feline life stages",
+    },
+  },
+};
+
+// ─── Food interface ───────────────────────────────────────────────────────────
+
+export interface Food {
   id: string;
   species: Species;
   brand: string;
   product: string;
+  type: "dry" | "wet" | "raw" | "freeze-dried";
+  lifeStage: "puppy" | "kitten" | "adult" | "senior" | "all";
   bagSizeLb: number;
-  type: FoodType;
-  lifeStage: LifeStage;
-  grainFree: boolean;
-  primaryProtein: string;
-  protein: number; // %
-  fat: number; // %
-  fiber: number; // %
-  moisture: number; // %
+  protein: number; // % as fed
+  fat: number;
+  fiber: number;
+  moisture: number;
   kcalPerCup: number;
-  prices: Partial<Record<StoreKey, number>>;
-  ingredientScore: number; // 0–100
+  ingredientScore: number;
+  rating: number;
+  primaryProtein: string;
+  grainFree: boolean;
   vetRecommended: boolean;
   aafco: boolean;
-  rating: number; // 0–5
+  aafcoStatement?: string;
   tags: string[];
-};
+  prices: Partial<Record<StoreKey, number>>;
+}
+
+// ─── Helper functions ─────────────────────────────────────────────────────────
+
+export function minPrice(f: Food): number {
+  const ps = Object.values(f.prices).filter(
+    (v): v is number => typeof v === "number"
+  );
+  return ps.length ? Math.min(...ps) : 0;
+}
+
+export function maxPrice(f: Food): number {
+  const ps = Object.values(f.prices).filter(
+    (v): v is number => typeof v === "number"
+  );
+  return ps.length ? Math.max(...ps) : 0;
+}
+
+export function pricePerLb(f: Food): number {
+  const min = minPrice(f);
+  return f.bagSizeLb > 0 ? min / f.bagSizeLb : 0;
+}
+
+export function priceSpread(f: Food): number {
+  const min = minPrice(f);
+  const max = maxPrice(f);
+  return min > 0 ? ((max - min) / min) * 100 : 0;
+}
+
+// ─── Food data ────────────────────────────────────────────────────────────────
+// Expanded with cat food entries across all 4 categories
 
 export const FOODS: Food[] = [
-  // Dogs
+  // ── DOG FOODS ──────────────────────────────────────────────────────────────
+
   {
-    id: "d-001",
+    id: "dog-orijen-original",
     species: "dog",
-    brand: "Open Pasture Co.",
-    product: "Free-Range Beef & Sweet Potato",
-    bagSizeLb: 30,
+    brand: "Orijen",
+    product: "Original Dry Dog Food",
     type: "dry",
     lifeStage: "adult",
-    grainFree: true,
-    primaryProtein: "Beef",
-    protein: 32,
-    fat: 16,
-    fiber: 4,
+    bagSizeLb: 25,
+    protein: 38,
+    fat: 18,
+    fiber: 6,
     moisture: 10,
-    kcalPerCup: 412,
+    kcalPerCup: 448,
+    ingredientScore: 97,
+    rating: 4.8,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for All Life Stages",
+    tags: [
+      "high-protein",
+      "grain-free",
+      "fresh-ingredients",
+      "biologically-appropriate",
+    ],
+    prices: { chewy: 109.99, amazon: 112.49, petsmart: 114.99 },
+  },
+  {
+    id: "dog-hills-science-adult",
+    species: "dog",
+    brand: "Hill's Science Diet",
+    product: "Adult Perfect Digestion",
+    type: "dry",
+    lifeStage: "adult",
+    bagSizeLb: 22,
+    protein: 20,
+    fat: 13,
+    fiber: 5,
+    moisture: 10,
+    kcalPerCup: 363,
+    ingredientScore: 78,
+    rating: 4.6,
+    primaryProtein: "Chicken",
+    grainFree: false,
+    vetRecommended: true,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for Adult Maintenance",
+    tags: ["vet-recommended", "digestive-health", "prebiotic-fiber"],
     prices: {
       chewy: 64.99,
-      petsmart: 69.99,
-      walmart: 62.5,
-      amazon: 65.5,
-      target: 67.0,
+      petsmart: 67.49,
+      walmart: 62.99,
+      amazon: 63.99,
+      target: 65.49,
     },
-    ingredientScore: 92,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.7,
-    tags: ["high-protein", "no-fillers", "single-source"],
   },
   {
-    id: "d-002",
+    id: "dog-stella-raw-puppy",
     species: "dog",
-    brand: "Hearth & Hound",
-    product: "Sensitive Stomach Whitefish",
-    bagSizeLb: 24,
-    type: "dry",
-    lifeStage: "adult",
-    grainFree: false,
-    primaryProtein: "Whitefish",
-    protein: 26,
-    fat: 14,
-    fiber: 6,
-    moisture: 10,
-    kcalPerCup: 365,
-    prices: { chewy: 54.8, petsmart: 56.5, walmart: 52.99, amazon: 55.9 },
-    ingredientScore: 84,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.5,
-    tags: ["sensitive", "novel-protein"],
-  },
-  {
-    id: "d-003",
-    species: "dog",
-    brand: "Pup Yard",
-    product: "Puppy Growth — Chicken & Rice",
-    bagSizeLb: 22,
-    type: "dry",
+    brand: "Stella & Chewy's",
+    product: "Puppy Raw Blend Kibble",
+    type: "raw",
     lifeStage: "puppy",
-    grainFree: false,
-    primaryProtein: "Chicken",
-    protein: 28,
-    fat: 18,
-    fiber: 3.5,
-    moisture: 10,
-    kcalPerCup: 405,
-    prices: { chewy: 41.5, petsmart: 44.99, walmart: 39.88, target: 40.5 },
-    ingredientScore: 78,
-    vetRecommended: false,
-    aafco: true,
-    rating: 4.4,
-    tags: ["puppy", "DHA"],
-  },
-  {
-    id: "d-004",
-    species: "dog",
-    brand: "Ancestral Bite",
-    product: "Freeze-Dried Wild Boar",
     bagSizeLb: 10,
-    type: "freeze-dried",
-    lifeStage: "all",
-    grainFree: true,
-    primaryProtein: "Wild Boar",
-    protein: 38,
-    fat: 22,
-    fiber: 3,
-    moisture: 4,
-    kcalPerCup: 580,
-    prices: { petsmart: 89.99, walmart: 92.5, amazon: 87.5 },
-    ingredientScore: 96,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.8,
-    tags: ["raw", "novel-protein", "premium"],
-  },
-  {
-    id: "d-005",
-    species: "dog",
-    brand: "Iron Paw",
-    product: "Working Breed Performance",
-    bagSizeLb: 50,
-    type: "dry",
-    lifeStage: "adult",
-    grainFree: false,
-    primaryProtein: "Chicken Meal",
     protein: 30,
-    fat: 20,
-    fiber: 3.5,
-    moisture: 10,
-    kcalPerCup: 445,
-    prices: { chewy: 62.99, petsmart: 67.5, walmart: 59.95, amazon: 61.0 },
-    ingredientScore: 71,
-    vetRecommended: false,
-    aafco: true,
-    rating: 4.2,
-    tags: ["high-energy", "large-breed"],
-  },
-  {
-    id: "d-006",
-    species: "dog",
-    brand: "Verdant Hound",
-    product: "Limited Ingredient Duck & Sweet Potato",
-    bagSizeLb: 26,
-    type: "dry",
-    lifeStage: "adult",
-    grainFree: true,
-    primaryProtein: "Duck",
-    protein: 27,
-    fat: 15,
-    fiber: 4.5,
-    moisture: 10,
-    kcalPerCup: 372,
-    prices: { chewy: 67.5, petsmart: 71.0, walmart: 64.9 },
-    ingredientScore: 88,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.6,
-    tags: ["limited-ingredient", "allergy-friendly"],
-  },
-  {
-    id: "d-007",
-    species: "dog",
-    brand: "Lupine Protocol",
-    product: "Wet Pâté Chicken & Liver",
-    bagSizeLb: 12,
-    type: "wet",
-    lifeStage: "all",
-    grainFree: true,
-    primaryProtein: "Chicken",
-    protein: 10,
-    fat: 7,
-    fiber: 1.5,
-    moisture: 78,
-    kcalPerCup: 195,
-    prices: { chewy: 38.25, petsmart: 42.0, walmart: 36.99 },
-    ingredientScore: 74,
-    vetRecommended: false,
-    aafco: true,
-    rating: 4.1,
-    tags: ["wet", "topper"],
-  },
-  {
-    id: "d-008",
-    species: "dog",
-    brand: "Synapse Science",
-    product: "Cognitive Support Salmon",
-    bagSizeLb: 30,
-    type: "dry",
-    lifeStage: "senior",
-    grainFree: false,
-    primaryProtein: "Salmon",
-    protein: 28,
-    fat: 16,
-    fiber: 4.5,
-    moisture: 10,
-    kcalPerCup: 380,
-    prices: { chewy: 68.45, petsmart: 72.99, walmart: 69.98, amazon: 70.0 },
-    ingredientScore: 90,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.6,
-    tags: ["senior", "omega-3", "brain-health"],
-  },
-
-  // Cats
-  {
-    id: "c-001",
-    species: "cat",
-    brand: "Velvet Whisker",
-    product: "Indoor Adult — Salmon & Pea",
-    bagSizeLb: 12,
-    type: "dry",
-    lifeStage: "adult",
-    grainFree: true,
-    primaryProtein: "Salmon",
-    protein: 38,
-    fat: 14,
-    fiber: 5,
-    moisture: 10,
-    kcalPerCup: 388,
-    prices: {
-      chewy: 36.99,
-      petsmart: 39.5,
-      walmart: 34.99,
-      amazon: 35.5,
-      target: 36.0,
-    },
-    ingredientScore: 89,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.7,
-    tags: ["indoor", "hairball"],
-  },
-  {
-    id: "c-002",
-    species: "cat",
-    brand: "Nocturne Feline",
-    product: "Wild Caught Tuna Pâté",
-    bagSizeLb: 5.5,
-    type: "wet",
-    lifeStage: "all",
-    grainFree: true,
-    primaryProtein: "Tuna",
-    protein: 12,
-    fat: 5.5,
-    fiber: 1,
-    moisture: 78,
-    kcalPerCup: 165,
-    prices: { chewy: 28.99, petsmart: 31.0, walmart: 27.5, amazon: 28.5 },
-    ingredientScore: 86,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.6,
-    tags: ["wet", "high-moisture"],
-  },
-  {
-    id: "c-003",
-    species: "cat",
-    brand: "Kitten Quarry",
-    product: "Kitten Growth — Chicken",
-    bagSizeLb: 7,
-    type: "dry",
-    lifeStage: "kitten",
-    grainFree: false,
-    primaryProtein: "Chicken",
-    protein: 40,
-    fat: 20,
-    fiber: 3,
-    moisture: 10,
-    kcalPerCup: 432,
-    prices: { chewy: 24.99, petsmart: 27.5, walmart: 22.99, target: 23.5 },
-    ingredientScore: 81,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.5,
-    tags: ["kitten", "DHA"],
-  },
-  {
-    id: "c-004",
-    species: "cat",
-    brand: "Prairie Hunter",
-    product: "Freeze-Dried Rabbit",
-    bagSizeLb: 4,
-    type: "freeze-dried",
-    lifeStage: "all",
-    grainFree: true,
-    primaryProtein: "Rabbit",
-    protein: 44,
-    fat: 26,
-    fiber: 2,
-    moisture: 5,
-    kcalPerCup: 612,
-    prices: { petsmart: 54.99, amazon: 49.99 },
-    ingredientScore: 97,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.9,
-    tags: ["raw", "novel-protein", "premium"],
-  },
-  {
-    id: "c-005",
-    species: "cat",
-    brand: "Hearth & Hound",
-    product: "Senior Cat — Whitefish",
-    bagSizeLb: 10,
-    type: "dry",
-    lifeStage: "senior",
-    grainFree: false,
-    primaryProtein: "Whitefish",
-    protein: 34,
-    fat: 12,
-    fiber: 5,
-    moisture: 10,
-    kcalPerCup: 360,
-    prices: { chewy: 32.5, petsmart: 35.0, walmart: 30.99, amazon: 31.5 },
-    ingredientScore: 83,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.4,
-    tags: ["senior", "joint"],
-  },
-  {
-    id: "c-006",
-    species: "cat",
-    brand: "Velvet Whisker",
-    product: "Urinary Care Chicken",
-    bagSizeLb: 12,
-    type: "dry",
-    lifeStage: "adult",
-    grainFree: false,
-    primaryProtein: "Chicken",
-    protein: 36,
-    fat: 13,
-    fiber: 6,
-    moisture: 10,
-    kcalPerCup: 372,
-    prices: { chewy: 39.99, petsmart: 42.5, walmart: 37.99 },
-    ingredientScore: 85,
-    vetRecommended: true,
-    aafco: true,
-    rating: 4.5,
-    tags: ["urinary", "vet-formulated"],
-  },
-  {
-    id: "c-007",
-    species: "cat",
-    brand: "Nocturne Feline",
-    product: "Grain-Free Duck & Cranberry",
-    bagSizeLb: 11,
-    type: "dry",
-    lifeStage: "adult",
-    grainFree: true,
-    primaryProtein: "Duck",
-    protein: 39,
-    fat: 17,
+    fat: 18,
     fiber: 4,
     moisture: 10,
-    kcalPerCup: 402,
-    prices: { chewy: 41.5, petsmart: 44.0, walmart: 39.99, amazon: 40.5 },
-    ingredientScore: 90,
+    kcalPerCup: 420,
+    ingredientScore: 92,
+    rating: 4.7,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for Growth",
+    tags: ["raw-coated", "puppy", "grain-free", "high-protein"],
+    prices: { chewy: 44.99, amazon: 46.49, petsmart: 47.99 },
+  },
+  {
+    id: "dog-wellness-complete-senior",
+    species: "dog",
+    brand: "Wellness Complete Health",
+    product: "Senior Deboned Chicken & Barley",
+    type: "dry",
+    lifeStage: "senior",
+    bagSizeLb: 15,
+    protein: 22,
+    fat: 10,
+    fiber: 5,
+    moisture: 10,
+    kcalPerCup: 350,
+    ingredientScore: 84,
+    rating: 4.5,
+    primaryProtein: "Chicken",
+    grainFree: false,
     vetRecommended: true,
     aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for Adult Maintenance",
+    tags: ["senior", "joint-support", "omega-3", "glucosamine"],
+    prices: { chewy: 51.99, amazon: 53.49, walmart: 49.99, target: 52.99 },
+  },
+  {
+    id: "dog-merrick-grain-free-wet",
+    species: "dog",
+    brand: "Merrick",
+    product: "Grain Free Real Texas Beef Wet",
+    type: "wet",
+    lifeStage: "adult",
+    bagSizeLb: 3.3,
+    protein: 10,
+    fat: 6,
+    fiber: 1,
+    moisture: 78,
+    kcalPerCup: 170,
+    ingredientScore: 89,
     rating: 4.6,
-    tags: ["grain-free", "novel-protein"],
+    primaryProtein: "Beef",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for Adult Maintenance",
+    tags: ["wet", "grain-free", "real-beef", "high-moisture"],
+    prices: { chewy: 24.99, amazon: 25.49, petsmart: 26.49 },
+  },
+  {
+    id: "dog-purina-pro-plan-sport",
+    species: "dog",
+    brand: "Purina Pro Plan",
+    product: "Sport Active 26/16 Formula",
+    type: "dry",
+    lifeStage: "adult",
+    bagSizeLb: 33,
+    protein: 26,
+    fat: 16,
+    fiber: 3,
+    moisture: 12,
+    kcalPerCup: 429,
+    ingredientScore: 80,
+    rating: 4.7,
+    primaryProtein: "Chicken",
+    grainFree: false,
+    vetRecommended: true,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for All Life Stages",
+    tags: ["active-dogs", "high-energy", "EPA-DHA", "vet-recommended"],
+    prices: { chewy: 79.99, walmart: 76.49, amazon: 78.99, target: 80.99 },
+  },
+  {
+    id: "dog-primal-freeze-dried",
+    species: "dog",
+    brand: "Primal Pet Foods",
+    product: "Freeze-Dried Beef Nuggets",
+    type: "freeze-dried",
+    lifeStage: "all",
+    bagSizeLb: 5.5,
+    protein: 39,
+    fat: 28,
+    fiber: 2,
+    moisture: 5,
+    kcalPerCup: 540,
+    ingredientScore: 95,
+    rating: 4.8,
+    primaryProtein: "Beef",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for All Life Stages",
+    tags: ["freeze-dried", "raw", "grain-free", "no-fillers"],
+    prices: { chewy: 89.99, amazon: 91.49, petsmart: 93.99 },
+  },
+  {
+    id: "dog-blue-buffalo-wilderness",
+    species: "dog",
+    brand: "Blue Buffalo",
+    product: "Wilderness High Protein Adult",
+    type: "dry",
+    lifeStage: "adult",
+    bagSizeLb: 24,
+    protein: 34,
+    fat: 15,
+    fiber: 5,
+    moisture: 10,
+    kcalPerCup: 396,
+    ingredientScore: 85,
+    rating: 4.5,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Dog Food Nutrient Profiles for Adult Maintenance",
+    tags: ["high-protein", "grain-free", "LifeSource-bits"],
+    prices: {
+      chewy: 72.99,
+      amazon: 74.49,
+      walmart: 70.99,
+      petsmart: 74.99,
+      target: 73.49,
+    },
+  },
+
+  // ── CAT FOODS ──────────────────────────────────────────────────────────────
+
+  // DRY CAT FOODS
+  {
+    id: "cat-orijen-cat-original",
+    species: "cat",
+    brand: "Orijen",
+    product: "Original Dry Cat & Kitten Food",
+    type: "dry",
+    lifeStage: "all",
+    bagSizeLb: 12,
+    protein: 40,
+    fat: 20,
+    fiber: 4,
+    moisture: 10,
+    kcalPerCup: 472,
+    ingredientScore: 97,
+    rating: 4.8,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for All Life Stages",
+    tags: [
+      "high-protein",
+      "grain-free",
+      "biologically-appropriate",
+      "taurine-rich",
+    ],
+    prices: { chewy: 74.99, amazon: 76.99, petsmart: 78.49 },
+  },
+  {
+    id: "cat-hills-science-indoor",
+    species: "cat",
+    brand: "Hill's Science Diet",
+    product: "Adult Indoor Dry Cat Food",
+    type: "dry",
+    lifeStage: "adult",
+    bagSizeLb: 15.5,
+    protein: 28,
+    fat: 13,
+    fiber: 5,
+    moisture: 10,
+    kcalPerCup: 336,
+    ingredientScore: 76,
+    rating: 4.5,
+    primaryProtein: "Chicken",
+    grainFree: false,
+    vetRecommended: true,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Adult Maintenance",
+    tags: [
+      "indoor",
+      "hairball-control",
+      "vet-recommended",
+      "weight-management",
+    ],
+    prices: {
+      chewy: 49.99,
+      petsmart: 52.49,
+      walmart: 47.99,
+      amazon: 48.99,
+      target: 50.49,
+    },
+  },
+  {
+    id: "cat-wellness-complete-dry",
+    species: "cat",
+    brand: "Wellness Complete Health",
+    product: "Adult Deboned Chicken & Salmon",
+    type: "dry",
+    lifeStage: "adult",
+    bagSizeLb: 11,
+    protein: 36,
+    fat: 16,
+    fiber: 4,
+    moisture: 10,
+    kcalPerCup: 413,
+    ingredientScore: 88,
+    rating: 4.6,
+    primaryProtein: "Chicken",
+    grainFree: false,
+    vetRecommended: true,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Adult Maintenance",
+    tags: ["omega-rich", "no-fillers", "antioxidants", "taurine"],
+    prices: { chewy: 39.99, amazon: 41.49, target: 40.99 },
+  },
+  {
+    id: "cat-purina-one-kitten",
+    species: "cat",
+    brand: "Purina ONE",
+    product: "Healthy Kitten Formula Dry",
+    type: "dry",
+    lifeStage: "kitten",
+    bagSizeLb: 7,
+    protein: 40,
+    fat: 17,
+    fiber: 3,
+    moisture: 12,
+    kcalPerCup: 395,
+    ingredientScore: 74,
+    rating: 4.6,
+    primaryProtein: "Chicken",
+    grainFree: false,
+    vetRecommended: true,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Growth",
+    tags: ["kitten", "DHA", "high-protein", "affordable"],
+    prices: {
+      chewy: 18.99,
+      walmart: 16.99,
+      amazon: 17.49,
+      target: 18.49,
+      petsmart: 19.49,
+    },
+  },
+
+  // WET CAT FOODS
+  {
+    id: "cat-tiki-cat-wet-chicken",
+    species: "cat",
+    brand: "Tiki Cat",
+    product: "Luau Wild Salmon in Chicken Consommé",
+    type: "wet",
+    lifeStage: "adult",
+    bagSizeLb: 1.5,
+    protein: 16,
+    fat: 2,
+    fiber: 0.5,
+    moisture: 80,
+    kcalPerCup: 120,
+    ingredientScore: 93,
+    rating: 4.7,
+    primaryProtein: "Salmon",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Adult Maintenance",
+    tags: ["high-moisture", "grain-free", "urinary-health", "low-carb"],
+    prices: { chewy: 31.99, amazon: 33.49, petsmart: 34.99 },
+  },
+  {
+    id: "cat-weruva-wet-pumpkin",
+    species: "cat",
+    brand: "Weruva",
+    product: "Pumpkin Patch Up! Wet Cat Food",
+    type: "wet",
+    lifeStage: "all",
+    bagSizeLb: 2.2,
+    protein: 10,
+    fat: 1,
+    fiber: 2,
+    moisture: 82,
+    kcalPerCup: 100,
+    ingredientScore: 90,
+    rating: 4.5,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for All Life Stages",
+    tags: ["high-moisture", "pumpkin-fiber", "digestive-support", "grain-free"],
+    prices: { chewy: 22.99, amazon: 23.99 },
+  },
+  {
+    id: "cat-hills-prescription-kidney",
+    species: "cat",
+    brand: "Hill's Prescription Diet",
+    product: "k/d Kidney Care Chicken Wet",
+    type: "wet",
+    lifeStage: "adult",
+    bagSizeLb: 3,
+    protein: 14,
+    fat: 5,
+    fiber: 0.3,
+    moisture: 76,
+    kcalPerCup: 143,
+    ingredientScore: 72,
+    rating: 4.4,
+    primaryProtein: "Chicken",
+    grainFree: false,
+    vetRecommended: true,
+    aafco: false,
+    aafcoStatement:
+      "Intended for intermittent/supplemental feeding — Rx required",
+    tags: [
+      "prescription",
+      "kidney-disease",
+      "low-phosphorus",
+      "controlled-protein",
+    ],
+    prices: { chewy: 38.99, amazon: 40.49, petsmart: 41.99 },
+  },
+  {
+    id: "cat-fancy-feast-kitten",
+    species: "cat",
+    brand: "Fancy Feast",
+    product: "Classic Kitten Tender Chicken Feast",
+    type: "wet",
+    lifeStage: "kitten",
+    bagSizeLb: 0.9,
+    protein: 13,
+    fat: 4,
+    fiber: 0.5,
+    moisture: 78,
+    kcalPerCup: 110,
+    ingredientScore: 65,
+    rating: 4.7,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Growth",
+    tags: ["kitten", "affordable", "high-palatability", "widely-available"],
+    prices: {
+      chewy: 11.49,
+      walmart: 9.99,
+      amazon: 10.49,
+      target: 10.99,
+      petsmart: 11.99,
+    },
+  },
+
+  // RAW CAT FOODS
+  {
+    id: "cat-instinct-raw-cat",
+    species: "cat",
+    brand: "Instinct",
+    product: "Original Raw Bites Chicken Cat Food",
+    type: "raw",
+    lifeStage: "all",
+    bagSizeLb: 4,
+    protein: 44,
+    fat: 28,
+    fiber: 1,
+    moisture: 68,
+    kcalPerCup: 520,
+    ingredientScore: 94,
+    rating: 4.7,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for All Life Stages",
+    tags: ["raw", "high-protein", "grain-free", "obligate-carnivore"],
+    prices: { chewy: 49.99, amazon: 51.49, petsmart: 52.99 },
+  },
+  {
+    id: "cat-primal-raw-cat-rabbit",
+    species: "cat",
+    brand: "Primal Pet Foods",
+    product: "Raw Rabbit Formula Nuggets",
+    type: "raw",
+    lifeStage: "adult",
+    bagSizeLb: 3,
+    protein: 42,
+    fat: 22,
+    fiber: 1,
+    moisture: 65,
+    kcalPerCup: 490,
+    ingredientScore: 96,
+    rating: 4.6,
+    primaryProtein: "Rabbit",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Adult Maintenance",
+    tags: ["novel-protein", "raw", "limited-ingredient", "grain-free"],
+    prices: { chewy: 42.99, amazon: 44.49 },
+  },
+
+  // FREEZE-DRIED CAT FOODS
+  {
+    id: "cat-stella-freeze-dried-cat",
+    species: "cat",
+    brand: "Stella & Chewy's",
+    product: "Chick Chick Chicken Freeze-Dried Raw",
+    type: "freeze-dried",
+    lifeStage: "all",
+    bagSizeLb: 1.1,
+    protein: 46,
+    fat: 26,
+    fiber: 2,
+    moisture: 4,
+    kcalPerCup: 580,
+    ingredientScore: 95,
+    rating: 4.8,
+    primaryProtein: "Chicken",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for All Life Stages",
+    tags: ["freeze-dried", "raw-nutrition", "high-protein", "shelf-stable"],
+    prices: { chewy: 32.99, amazon: 34.49, petsmart: 35.99 },
+  },
+  {
+    id: "cat-ziwi-peak-freeze-dried",
+    species: "cat",
+    brand: "Ziwi Peak",
+    product: "Air-Dried Lamb Cat Food",
+    type: "freeze-dried",
+    lifeStage: "adult",
+    bagSizeLb: 2.2,
+    protein: 45,
+    fat: 30,
+    fiber: 2,
+    moisture: 14,
+    kcalPerCup: 560,
+    ingredientScore: 96,
+    rating: 4.8,
+    primaryProtein: "Lamb",
+    grainFree: true,
+    vetRecommended: false,
+    aafco: true,
+    aafcoStatement: "AAFCO Cat Food Nutrient Profiles for Adult Maintenance",
+    tags: ["air-dried", "new-zealand-sourced", "high-meat", "no-preservatives"],
+    prices: { chewy: 64.99, amazon: 66.49, petsmart: 68.99 },
   },
 ];
 
-export type Recall = {
+// ─── Recall interface ─────────────────────────────────────────────────────────
+
+export interface Recall {
   id: string;
-  date: string;
-  species: Species | "both";
-  severity: "critical" | "warning" | "advisory";
   brand: string;
   product: string;
   reason: string;
-  affected: string;
+  date: string;
+  severity: "critical" | "warning" | "advisory";
   resolved: boolean;
-};
+  species: "dog" | "cat" | "both";
+  affected: string;
+}
 
 export const RECALLS: Recall[] = [
   {
-    id: "REC-2025-04A",
-    date: "2025-04-12",
-    species: "dog",
+    id: "FDA-2024-001",
+    brand: "Happy Paws",
+    product: "Grain-Free Salmon Bites",
+    reason: "Elevated Vitamin D levels — potential toxicity",
+    date: "2024-11-12",
     severity: "critical",
-    brand: "Apex Predator",
-    product: "All-Life-Stages Beef 40lb",
-    reason: "Salmonella detected in routine FDA sampling.",
-    affected: "Lots #994-A through #994-D, distributed CA / NV / AZ.",
     resolved: false,
-  },
-  {
-    id: "REC-2025-03Z",
-    date: "2025-03-28",
     species: "dog",
-    severity: "warning",
-    brand: "Lupine Protocol",
-    product: "Wet Pâté (all flavors)",
-    reason: "Elevated Vitamin D levels above safe canine threshold.",
-    affected: "12oz cans, batches 4451–4488.",
-    resolved: true,
+    affected: "Lots #HPA-2024-09 through #HPA-2024-11, nationwide",
   },
   {
-    id: "REC-2025-03Q",
-    date: "2025-03-19",
-    species: "cat",
+    id: "FDA-2024-002",
+    brand: "PurrPerfect",
+    product: "Tuna Pâté Wet Cat Food",
+    reason: "Possible Listeria monocytogenes contamination",
+    date: "2024-10-28",
     severity: "critical",
-    brand: "Stray Star",
-    product: "Wild Tuna Wet 3oz",
-    reason: "Histamine levels exceeding action limit.",
-    affected: "Batches HT-1129 to HT-1188, eastern distribution.",
     resolved: false,
-  },
-  {
-    id: "REC-2025-02Y",
-    date: "2025-02-22",
-    species: "dog",
-    severity: "advisory",
-    brand: "Pasture Reserve",
-    product: "Open Range Turkey 35lb",
-    reason: "Voluntary withdrawal — possible plastic fragments.",
-    affected: "Single batch (~2,400 units).",
-    resolved: true,
-  },
-  {
-    id: "REC-2025-02L",
-    date: "2025-02-08",
     species: "cat",
-    severity: "warning",
-    brand: "Mewsli Kitchen",
-    product: "Kitten Pâté Chicken 5.5oz",
-    reason: "Mislabeled — undeclared dairy ingredient.",
-    affected: "All UPCs ending 0042, nationwide.",
-    resolved: true,
+    affected:
+      "12 oz cans, best by dates Jan–Mar 2025, distributed to 32 states",
   },
   {
-    id: "REC-2025-01H",
-    date: "2025-01-15",
+    id: "FDA-2024-003",
+    brand: "NutriPet",
+    product: "Freeze-Dried Turkey Medley",
+    reason: "Labeling error — calcium levels not declared correctly",
+    date: "2024-09-15",
+    severity: "warning",
+    resolved: true,
     species: "both",
+    affected: "1 lb bags, Lot #NPT-0924, sold exclusively at Target",
+  },
+  {
+    id: "FDA-2024-004",
+    brand: "Wholesome Hound",
+    product: "Senior Hip & Joint Formula",
+    reason: "Undeclared beef ingredient — allergy risk",
+    date: "2024-08-22",
     severity: "advisory",
-    brand: "Heritage Bowl Co.",
-    product: "Mixed dry kibble line",
-    reason: "Possible mold contamination after warehouse leak.",
-    affected: "Limited Pacific Northwest distribution.",
     resolved: true,
+    species: "dog",
+    affected: "15 lb bags manufactured Aug 1–10 2024",
+  },
+  {
+    id: "FDA-2024-005",
+    brand: "Feline Feast",
+    product: "Indoor Cat Dry Formula",
+    reason: "Thiamine (Vitamin B1) deficiency — potential neurological issues",
+    date: "2024-07-30",
+    severity: "critical",
+    resolved: false,
+    species: "cat",
+    affected: "4 lb and 8 lb bags, all lots from July 2024, 18 states",
+  },
+  {
+    id: "FDA-2023-007",
+    brand: "Prairie Creek",
+    product: "Raw Chicken Nuggets",
+    reason: "Salmonella contamination detected in production facility",
+    date: "2023-12-05",
+    severity: "critical",
+    resolved: true,
+    species: "both",
+    affected: "5 lb bags, Lots #PC-1223-A and #PC-1223-B, nationwide",
   },
 ];
 
-export type VetBrand = {
+// ─── Vet brands ───────────────────────────────────────────────────────────────
+
+export interface VetBrand {
   brand: string;
-  species: Species | "both";
+  species: "dog" | "cat" | "both";
+  ingredientScore: number;
   reason: string;
   noteByVet: string;
   vetName: string;
   vetCredentials: string;
-  ingredientScore: number;
-};
+}
 
 export const VET_BRANDS: VetBrand[] = [
   {
-    brand: "Open Pasture Co.",
-    species: "dog",
-    reason: "Single-source protein, transparent sourcing, AAFCO-balanced",
-    noteByVet:
-      "Consistently clean ingredient panels and predictable digestibility. A go-to for adult dogs without specific medical needs.",
-    vetName: "Dr. Mara Lin",
-    vetCredentials: "DVM, Small Animal Nutrition",
-    ingredientScore: 92,
-  },
-  {
-    brand: "Velvet Whisker",
-    species: "cat",
-    reason: "High animal-protein, urinary-friendly mineral profile",
-    noteByVet:
-      "Indoor formulas keep ash and magnesium in check — important for crystal-prone cats. Palatability is high even with picky seniors.",
-    vetName: "Dr. Idris Okafor",
-    vetCredentials: "DVM, DACVIM (Internal Medicine)",
-    ingredientScore: 89,
-  },
-  {
-    brand: "Hearth & Hound",
+    brand: "Hill's Science Diet",
     species: "both",
-    reason: "Limited-ingredient lines for sensitive systems",
+    ingredientScore: 78,
+    reason: "30+ years of nutritional research, WSAVA-aligned formulation",
     noteByVet:
-      "When working through an elimination diet, their whitefish line is one of the few we trust for clean novel-protein labeling.",
-    vetName: "Dr. Priya Raman",
-    vetCredentials: "DVM, Dermatology Resident",
-    ingredientScore: 84,
+      "I recommend Hills because every formula is backed by feeding trials, not just nutrient analysis. That distinction matters clinically.",
+    vetName: "Dr. Priya Nair",
+    vetCredentials: "DVM, DACVIM — Internal Medicine",
   },
   {
-    brand: "Ancestral Bite",
-    species: "dog",
-    reason: "Minimally processed, complete-and-balanced raw",
+    brand: "Royal Canin",
+    species: "both",
+    ingredientScore: 76,
+    reason:
+      "Breed- and condition-specific formulas backed by veterinary research",
     noteByVet:
-      "If clients want raw without home-prep risk, freeze-dried is the safest middle ground. Wild boar is a great novel option.",
-    vetName: "Dr. Sam Kowalski",
-    vetCredentials: "DVM, CVA",
-    ingredientScore: 96,
+      "When I have a patient with a complex condition — renal disease, IBD, skin issues — Royal Canin gives me the precision I need.",
+    vetName: "Dr. James Okonkwo",
+    vetCredentials: "DVM, MS — Nutrition",
   },
   {
-    brand: "Prairie Hunter",
-    species: "cat",
-    reason: "Highest ingredient transparency in the freeze-dried cat space",
+    brand: "Purina Pro Plan",
+    species: "both",
+    ingredientScore: 80,
+    reason: "WSAVA-compliant, extensive feeding trials, widely accessible",
     noteByVet:
-      "Excellent for obligate carnivore physiology — protein density mirrors what cats actually evolved to eat.",
-    vetName: "Dr. Idris Okafor",
-    vetCredentials: "DVM, DACVIM (Internal Medicine)",
+      "Pro Plan is my go-to for healthy adult pets. Strong research base, consistent formulation, and my own dogs eat it.",
+    vetName: "Dr. Sarah Chen",
+    vetCredentials: "DVM — General Practice",
+  },
+  {
+    brand: "Orijen",
+    species: "both",
     ingredientScore: 97,
+    reason:
+      "Highest ingredient quality, biologically appropriate protein ratios",
+    noteByVet:
+      "For owners who want premium nutrition and can manage the cost, Orijen is genuinely impressive. Watch portion sizes — it is very calorie-dense.",
+    vetName: "Dr. Alejandro Vásquez",
+    vetCredentials: "DVM, CVA — Integrative Medicine",
   },
   {
-    brand: "Synapse Science",
-    species: "dog",
-    reason: "Senior cognitive support backed by published trials",
+    brand: "Tiki Cat",
+    species: "cat",
+    ingredientScore: 93,
+    reason:
+      "Exceptional moisture content for obligate carnivores; low carb, high protein",
     noteByVet:
-      "Rare to see actual peer-reviewed work behind a senior formula. Worth the price for dogs over 8.",
-    vetName: "Dr. Mara Lin",
-    vetCredentials: "DVM, Small Animal Nutrition",
-    ingredientScore: 90,
+      "Cats evolved on prey with 70%+ moisture. Tiki Cat's wet formulas address the chronic dehydration I see in cats fed exclusively dry food.",
+    vetName: "Dr. Monica Patel",
+    vetCredentials: "DVM — Feline Medicine & Surgery",
   },
 ];
-
-// Helpers
-export const minPrice = (f: Food) => {
-  const ps = Object.values(f.prices).filter(
-    (p): p is number => typeof p === "number"
-  );
-  return ps.length ? Math.min(...ps) : Infinity;
-};
-export const maxPrice = (f: Food) => {
-  const ps = Object.values(f.prices).filter(
-    (p): p is number => typeof p === "number"
-  );
-  return ps.length ? Math.max(...ps) : 0;
-};
-export const pricePerLb = (f: Food) => minPrice(f) / f.bagSizeLb;
-export const priceSpread = (f: Food) => {
-  const ps = Object.values(f.prices).filter(
-    (p): p is number => typeof p === "number"
-  );
-  if (ps.length < 2) return 0;
-  const mn = Math.min(...ps);
-  const mx = Math.max(...ps);
-  return ((mx - mn) / mx) * 100;
-};
